@@ -30,13 +30,13 @@ class SpellDetector:
         self.background_subtractor = cv.createBackgroundSubtractorMOG2(history=100, varThreshold=50, detectShadows=False)
 
         # Detection & tracking properties
-        self.update_interval = 5
+        self.update_interval = 2
         self.feature_params = dict(
             maxCorners = 5,
             qualityLevel = 0.01,
             minDistance = 30)
         self.lk_params = dict(
-            winSize  = (25, 25),
+            winSize  = (40, 40),
             maxLevel = 7,
             criteria = (cv.TERM_CRITERIA_EPS | cv.TERM_CRITERIA_COUNT, 10, 0.03))
 
@@ -52,7 +52,9 @@ class SpellDetector:
         Run Spell Detector!
         """
 
-        cap = cv.VideoCapture(self.video_src)        
+        cap = cv.VideoCapture(self.video_src)
+        self.frame_width = cap.get(cv.CAP_PROP_FRAME_WIDTH)
+        self.frame_height = cap.get(cv.CAP_PROP_FRAME_HEIGHT)
         while(True):
             ret, frame = cap.read()
             if frame is None:
@@ -65,8 +67,8 @@ class SpellDetector:
                 frame_gray = self.remove_background(frame_gray, threshold_value=215)
 
             # Update points every x frames
-            if self.frame_index % self.update_interval == 0:
-                self.points = self.find_points(frame_gray)
+            # if self.frame_index % self.update_interval == 0:
+            self.points = self.find_points(frame_gray)
 
             self.track_wand(frame_gray)
 
@@ -74,7 +76,7 @@ class SpellDetector:
             self.prev_frame = frame_gray
 
             # Display original video stream
-            cv.imshow('Video Stream (RGB)', frame)
+            cv.imshow('Video Stream', frame)
 
             # Press 'Q' to quit
             key = cv.waitKey(1)
@@ -112,8 +114,8 @@ class SpellDetector:
 
         if points is not None:
             for p in points:
-                x, y = p.ravel()
-                cv.circle(vis, (x, y), 5, (255, 255, 255), thickness=-1)
+                x, y = p.astype(np.int32).ravel()
+                cv.circle(vis, center=(x, y), radius=5, color=(255, 255, 255), thickness=-1)
 
         cv.imshow('Points', vis)
 
@@ -136,7 +138,8 @@ class SpellDetector:
                 # Predict and cast spell when no new frames have been added after specified interval
                 if self.frames_since_no_new_points > self.max_frames_since_no_new_points:
                     self.spell = self.predict_spell(self.wand_pattern)
-                    self.spellcaster.cast_spell(self.spell)
+                    if self.spell is not None:
+                        self.spellcaster.cast_spell(self.spell)
                     
                     # Reset
                     self.wand_tracks.clear()
@@ -154,7 +157,7 @@ class SpellDetector:
 
                 # Add points to tracks array
                 for p in self.points:
-                    x, y = p.ravel()
+                    x, y = p.astype(np.int32).ravel()
                     self.wand_tracks.append([x, y])
 
         if len(self.wand_tracks) > 0:
@@ -168,7 +171,7 @@ class SpellDetector:
             self.spell = ''
             self.grab_wand_pattern(vis)
         
-        cv.putText(vis, 'spell: %s' % self.spell, (10,20), cv.FONT_HERSHEY_PLAIN, 1.0, (255,255,255))
+        cv.putText(vis, f'spell: {self.spell}', (10,80), cv.FONT_HERSHEY_PLAIN, 4.0, (255,255,255), bottomLeftOrigin=False)
         cv.imshow('Tracked Points', vis)
 
     def grab_wand_pattern(self, frame):
@@ -210,10 +213,8 @@ class SpellDetector:
 
         # Reshape wand pattern frame to be (n_batch=1, height, widgth, n_channels=1)
         wand_pattern = wand_pattern[np.newaxis, :, :, np.newaxis]
-        
-        predictions = self.spell_classifier.model.predict(wand_pattern)
-        predicted_label_index = np.argmax(predictions[0])
-        predicted_spell = self.spell_classifier.classes[predicted_label_index]
+
+        predicted_spell = self.spell_classifier.predict(wand_pattern)
         print(predicted_spell)
         
         return predicted_spell

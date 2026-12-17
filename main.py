@@ -11,16 +11,19 @@ import sys
 
 from dotenv import load_dotenv
 
-from hass.client import HassClient
+from hass.client import HassClient, FakeHassClient
 from hass.triggers import triggers as hass_triggers
 from magic.caster import Spellcaster
-from magic.classifier import SpellClassifier
+from magic.classifier import SpellClassifier, NoOpSpellClassifier
 from magic.detector import SpellDetector
 
 load_dotenv()
 
 # Home Assistant
-hass_client = HassClient(os.getenv('HASS_BASE_URL'), os.getenv('HASS_API_TOKEN'))
+if os.getenv('HASS_BASE_URL') and os.getenv('HASS_API_TOKEN'):
+    hass_client = HassClient(os.getenv('HASS_BASE_URL'), os.getenv('HASS_API_TOKEN'))
+else:
+    hass_client = FakeHassClient()
 
 # Spell Detection
 
@@ -29,10 +32,13 @@ try:
 except:
     video_src = 0
 
+# if os.path.exists('models/spell_detector_model.h5'):
 spell_classifier = SpellClassifier(
     'models/spell_detector_model.h5',
     'models/spell_detector_classes.json'
 )
+# else:
+#     spell_classifier = NoOpSpellClassifier()
 
 spellcaster = Spellcaster(hass_client, hass_triggers)
 

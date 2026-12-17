@@ -36,7 +36,31 @@ class HassClient:
         Trigger specified automation.
         """
 
-        path = '/api/services/automation/trigger'
+        path = f"/api/webhook/{entity_id}"
+        # path = '/api/services/automation/trigger'
         data = { 'entity_id': entity_id }
         response = self.post(path, json.dumps(data))
         print(response)
+
+class FakeHassClient(HassClient):
+    """
+    A fake client that simply prints commands that would have been sent 
+    to Hass to the console.
+    """
+
+    def __init__(self):
+        pass
+
+    def post(self, path, data):
+        """
+        Make a POST request.
+        """
+        print(f"Hass post: POST {path}\n\n{data}")
+
+        return "Success"
+
+    def trigger_automation(self, entity_id):
+        """
+        Trigger specified automation.
+        """
+        print(f"Hass Trigger automation: entity_id={entity_id}")

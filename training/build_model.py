@@ -35,7 +35,7 @@ TEST_DATASET_PATH = os.path.join(DATASET_PATH, 'test')
 
 # TODO: Instead of hard-coding, get them from the datsets themselves. Is it possible w/ the ImageDataGenerator?
 NUM_TOTAL_TRAIN = 96
-NUM_CLASSES = 4
+NUM_CLASSES = 2
 
 BATCH_SIZE = 8
 NUM_EPOCHS = 5
@@ -82,7 +82,7 @@ model.compile(optimizer='adam',
 
 model.summary()
 
-history = model.fit_generator(
+history = model.fit(
     train_data_gen,
     steps_per_epoch=NUM_TOTAL_TRAIN,
     epochs=NUM_EPOCHS

@@ -12,8 +12,8 @@ class Spellcaster:
         Cast the spell!
         """
 
-        if spell not in self.hass_triggers.keys() or spell == 'unknown':
-            print('Spell does not have an associated Hass trigger.')
+        if spell not in self.hass_triggers.keys():
+            print(f'Spell {spell} does not have an associated Hass trigger.')
             return
 
         self.hass_client.trigger_automation(self.hass_triggers[spell])
