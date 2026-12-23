@@ -30,7 +30,10 @@ else:
 try:
     video_src = sys.argv[1]
 except:
-    video_src = 0
+    if os.getenv('STREAM_URL'):
+        video_src = os.getenv('STREAM_URL')
+    else:
+        video_src = 0
 
 # if os.path.exists('models/spell_detector_model.h5'):
 spell_classifier = SpellClassifier(
