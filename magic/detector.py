@@ -72,7 +72,7 @@ class SpellDetector:
         self.win_spell = Window('Spell', FrameCounter())
 
         # Background subtraction properties
-        self.background_subtractor = cv.createBackgroundSubtractorMOG2(history=100, varThreshold=50, detectShadows=False)
+        self.background_subtractor = cv.createBackgroundSubtractorMOG2(history=500, varThreshold=16, detectShadows=False)
 
         # Detection & tracking properties
         self.update_interval = 2
@@ -135,14 +135,23 @@ class SpellDetector:
         cap.release()
         cv.destroyAllWindows()
 
-    def remove_background(self, frame_gray, threshold_value=200):
+    def remove_background(self, frame_gray, threshold_value=215):
         """
         Use background subtraction to improve wand tip detection.
         """
+        frame = frame_gray.copy()
+        frame = cv.GaussianBlur(frame, (5, 5), 1)
 
         mask = self.background_subtractor.apply(frame_gray, learningRate=0.001)
-        frame_no_bg = cv.bitwise_and(frame_gray, frame_gray, mask=mask)
-        _, frame_thresholded = cv.threshold(frame_gray, threshold_value, 255, cv.THRESH_BINARY)
+
+        # remove the small noise specs
+        kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (5, 5))
+        mask = cv.morphologyEx(mask, cv.MORPH_OPEN, kernel)
+        frame_no_bg = cv.bitwise_and(frame, frame, mask=mask)
+
+        _, frame_thresholded = cv.threshold(frame_no_bg, threshold_value, 255, cv.THRESH_BINARY)
+        frame_thresholded = cv.erode(frame_thresholded, None, iterations=1)
+        frame_thresholded = cv.dilate(frame_thresholded, None, iterations=2)
 
         self.win_background.show(frame_thresholded)
 
