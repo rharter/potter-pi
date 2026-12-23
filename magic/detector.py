@@ -264,7 +264,8 @@ class SpellDetector:
             cropped_frame = cv.resize(cropped_frame, (100, 100))
             self.wand_pattern = cropped_frame.copy()
 
-            cv.imshow('Wand Pattern', cropped_frame)
+            if self.debug_windows:
+                cv.imshow('Wand Pattern', cropped_frame)
 
     def save_wand_pattern(self, frame, path='./data/'):
         """
