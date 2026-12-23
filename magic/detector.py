@@ -183,7 +183,7 @@ class SpellDetector:
         if self.prev_frame is None:
             return
 
-        vis = frame.copy()
+        vis = np.zeros_like(frame)
 
         if self.points is None:
             if len(self.wand_tracks) > 0:
