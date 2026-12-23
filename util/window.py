@@ -22,21 +22,32 @@ class DummyWindow:
     def show(self, image: MatLike):
         pass
 
+    @staticmethod
+    def destroy_all_windows():
+        pass
+
+    @staticmethod
+    def wait_key(delay: int = 1) -> int:
+        return -1
+
 class Window(DummyWindow):
     count = 0
     width = 736
     height = 544
     _gui_supported: bool | None = None
 
+    @classmethod
+    def _check_gui(cls) -> bool:
+        if cls._gui_supported is None:
+            cls._gui_supported = has_gui_support()
+        return cls._gui_supported
+
     def __new__(
         cls,
         window_name: str,
         frame_counter: FrameCounter | None,
     ):
-        if cls._gui_supported is None:
-            cls._gui_supported = has_gui_support()
-
-        if not cls._gui_supported:
+        if not cls._check_gui():
             return DummyWindow(window_name, frame_counter)
 
         return super().__new__(cls)
@@ -73,3 +84,14 @@ class Window(DummyWindow):
             cv2.imshow(self.window_name, frame)
         else:
             cv2.imshow(self.window_name, image)
+
+    @staticmethod
+    def destroy_all_windows():
+        if Window._check_gui():
+            cv2.destroyAllWindows()
+
+    @staticmethod
+    def wait_key(delay: int = 1) -> int:
+        if not Window._check_gui():
+            return -1
+        return cv2.waitKey(delay)

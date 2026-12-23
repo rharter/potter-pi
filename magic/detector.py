@@ -97,7 +97,7 @@ class SpellDetector:
                 self.win_original.show(frame)
 
             # Press 'Q' to quit
-            key = cv.waitKey(1)
+            key = Window.wait_key(1)
             if key == ord('q'):
                 break
             # Press 'S' to save wand pattern as an image
@@ -106,7 +106,7 @@ class SpellDetector:
                     self.save_wand_pattern(self.wand_pattern)
 
         cap.release()
-        cv.destroyAllWindows()
+        Window.destroy_all_windows()
 
     def remove_background(self, frame_gray, threshold_value=215):
         """
