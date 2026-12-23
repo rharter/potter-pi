@@ -20,7 +20,7 @@ class SpellDetector:
     From the video stream, track the wand tip, determine what spell has been cast, and make magic!
     """
 
-    def __init__(self, video_src, spell_classifier, spellcaster, debug_windows=False):
+    def __init__(self, video_src, spell_classifier, spellcaster, debug_windows=True):
         self.video_src = video_src
         self.spell_classifier = spell_classifier
         self.spellcaster = spellcaster
