@@ -35,7 +35,7 @@ TEST_DATASET_PATH = os.path.join(DATASET_PATH, 'test')
 
 # TODO: Instead of hard-coding, get them from the datsets themselves. Is it possible w/ the ImageDataGenerator?
 NUM_TOTAL_TRAIN = 96
-NUM_CLASSES = 2
+NUM_CLASSES = len([f for f in os.listdir(TRAIN_DATASET_PATH) if not f.startswith('.')])
 
 BATCH_SIZE = 8
 NUM_EPOCHS = 5

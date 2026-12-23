@@ -16,8 +16,8 @@ from util.counter import FrameCounter
 
 class Window:
     count = 0
-    width = 740
-    height = 512
+    width = 736
+    height = 544
 
     def __init__(
         self, 
@@ -30,9 +30,9 @@ class Window:
         Window.count += 1
 
         cv.namedWindow(window_name, cv.WINDOW_NORMAL)
-        cv.resizeWindow(window_name, (Window.width, Window.height))
-        x_pos = int((Window.width * self._id) % 1920)
-        y_pos = int((Window.width * self._id) / 1920)
+        cv.resizeWindow(window_name, Window.width, Window.height)
+        x_pos = round(self._id / (1728 / Window.width)) * Window.width
+        y_pos = round(self._id % (1728 / Window.width)) * Window.height
         cv.moveWindow(window_name, x_pos, y_pos)
 
     def show(self, image: MatLike):
@@ -140,18 +140,18 @@ class SpellDetector:
         Use background subtraction to improve wand tip detection.
         """
         frame = frame_gray.copy()
-        frame = cv.GaussianBlur(frame, (5, 5), 1)
+        # frame = cv.GaussianBlur(frame, (3, 3), 1)
 
         mask = self.background_subtractor.apply(frame_gray, learningRate=0.001)
 
         # remove the small noise specs
-        kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (5, 5))
+        kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (3, 3))
         mask = cv.morphologyEx(mask, cv.MORPH_OPEN, kernel)
         frame_no_bg = cv.bitwise_and(frame, frame, mask=mask)
 
         _, frame_thresholded = cv.threshold(frame_no_bg, threshold_value, 255, cv.THRESH_BINARY)
-        frame_thresholded = cv.erode(frame_thresholded, None, iterations=1)
-        frame_thresholded = cv.dilate(frame_thresholded, None, iterations=2)
+        # frame_thresholded = cv.erode(frame_thresholded, None, iterations=1)
+        # frame_thresholded = cv.dilate(frame_thresholded, None, iterations=2)
 
         self.win_background.show(frame_thresholded)
 
@@ -268,6 +268,7 @@ class SpellDetector:
 
         # Reshape wand pattern frame to be (n_batch=1, height, widgth, n_channels=1)
         wand_pattern = wand_pattern[np.newaxis, :, :, np.newaxis]
+        # print(f"wand patter: {wand_pattern}")
 
         predicted_spell = self.spell_classifier.predict(wand_pattern)
         print(predicted_spell)
