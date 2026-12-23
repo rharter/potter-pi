@@ -14,6 +14,12 @@ import time
 
 from util.counter import FrameCounter
 
+class DummyWindow:
+    def __init__(self, window_name: str = '', frame_counter: FrameCounter | None = None):
+        pass
+    def show(self, image: MatLike):
+        pass
+
 class Window:
     count = 0
     width = 736
@@ -57,7 +63,7 @@ class SpellDetector:
     From the video stream, track the wand tip, determine what spell has been cast, and make magic!
     """
 
-    def __init__(self, video_src, spell_classifier, spellcaster):
+    def __init__(self, video_src, spell_classifier, spellcaster, debug_windows=False):
         self.video_src = video_src
         self.spell_classifier = spell_classifier
         self.spellcaster = spellcaster
@@ -66,10 +72,17 @@ class SpellDetector:
         self.frame_index = 0
         self.prev_frame = None
 
-        self.win_original = Window('Original', FrameCounter())
-        self.win_background = Window('Background Removed', FrameCounter())
-        self.win_points = Window('Points', FrameCounter())
-        self.win_spell = Window('Spell', FrameCounter())
+        self.debug_windows = debug_windows
+        if self.debug_windows:
+            self.win_original = Window('Original', FrameCounter())
+            self.win_background = Window('Background Removed', FrameCounter())
+            self.win_points = Window('Points', FrameCounter())
+            self.win_spell = Window('Spell', FrameCounter())
+        else:
+            self.win_original = DummyWindow()
+            self.win_background = DummyWindow()
+            self.win_points = DummyWindow()
+            self.win_spell = DummyWindow()
 
         # Background subtraction properties
         self.background_subtractor = cv.createBackgroundSubtractorMOG2(history=500, varThreshold=16, detectShadows=False)
@@ -121,7 +134,8 @@ class SpellDetector:
             self.prev_frame = frame_gray
 
             # Display original video stream
-            self.win_original.show(frame)
+            if self.debug_windows:
+                self.win_original.show(frame)
 
             # Press 'Q' to quit
             key = cv.waitKey(1)
