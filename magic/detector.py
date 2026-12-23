@@ -13,50 +13,7 @@ import sys
 import time
 
 from util.counter import FrameCounter
-
-class DummyWindow:
-    def __init__(self, window_name: str = '', frame_counter: FrameCounter | None = None):
-        pass
-    def show(self, image: MatLike):
-        pass
-
-class Window:
-    count = 0
-    width = 736
-    height = 544
-
-    def __init__(
-        self, 
-        window_name: str,
-        frame_counter: FrameCounter | None,
-    ):
-        self.window_name = window_name
-        self._frame_counter = frame_counter
-        self._id = Window.count
-        Window.count += 1
-
-        cv.namedWindow(window_name, cv.WINDOW_NORMAL)
-        cv.resizeWindow(window_name, Window.width, Window.height)
-        x_pos = round(self._id / (1728 / Window.width)) * Window.width
-        y_pos = round(self._id % (1728 / Window.width)) * Window.height
-        cv.moveWindow(window_name, x_pos, y_pos)
-
-    def show(self, image: MatLike):
-        if self._frame_counter is not None:
-            count = self._frame_counter.count()
-            
-            frame = image.copy()
-            cv.putText(
-                frame,
-                "{:.0f} fps".format(count),
-                (10, 35),
-                cv.FONT_HERSHEY_PLAIN,
-                1.0,
-                (255, 255, 255),
-            )
-            cv.imshow(self.window_name, frame)
-        else:
-            cv.imshow(self.window_name, image)
+from util.window import Window, DummyWindow
 
 class SpellDetector:
     """
@@ -78,11 +35,13 @@ class SpellDetector:
             self.win_background = Window('Background Removed', FrameCounter())
             self.win_points = Window('Points', FrameCounter())
             self.win_spell = Window('Spell', FrameCounter())
+            self.win_wand_pattern = Window('Wand Pattern', FrameCounter())
         else:
             self.win_original = DummyWindow()
             self.win_background = DummyWindow()
             self.win_points = DummyWindow()
             self.win_spell = DummyWindow()
+            self.win_wand_pattern = DummyWindow()
 
         # Background subtraction properties
         self.background_subtractor = cv.createBackgroundSubtractorMOG2(history=500, varThreshold=16, detectShadows=False)
@@ -264,8 +223,7 @@ class SpellDetector:
             cropped_frame = cv.resize(cropped_frame, (100, 100))
             self.wand_pattern = cropped_frame.copy()
 
-            if self.debug_windows:
-                cv.imshow('Wand Pattern', cropped_frame)
+            self.win_wand_pattern.show(cropped_frame)
 
     def save_wand_pattern(self, frame, path='./data/'):
         """
