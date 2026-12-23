@@ -12,6 +12,46 @@ import os
 import sys
 import time
 
+from util.counter import FrameCounter
+
+class Window:
+    count = 0
+    width = 740
+    height = 512
+
+    def __init__(
+        self, 
+        window_name: str,
+        frame_counter: FrameCounter | None,
+    ):
+        self.window_name = window_name
+        self._frame_counter = frame_counter
+        self._id = Window.count
+        Window.count += 1
+
+        cv.namedWindow(window_name, cv.WINDOW_NORMAL)
+        cv.resizeWindow(window_name, (Window.width, Window.height))
+        x_pos = int((Window.width * self._id) % 1920)
+        y_pos = int((Window.width * self._id) / 1920)
+        cv.moveWindow(window_name, x_pos, y_pos)
+
+    def show(self, image: MatLike):
+        if self._frame_counter is not None:
+            count = self._frame_counter.count()
+            
+            frame = image.copy()
+            cv.putText(
+                frame,
+                "{:.0f} fps".format(count),
+                (10, 35),
+                cv.FONT_HERSHEY_PLAIN,
+                1.0,
+                (255, 255, 255),
+            )
+            cv.imshow(self.window_name, frame)
+        else:
+            cv.imshow(self.window_name, image)
+
 class SpellDetector:
     """
     From the video stream, track the wand tip, determine what spell has been cast, and make magic!
@@ -25,6 +65,11 @@ class SpellDetector:
         # Frame properties
         self.frame_index = 0
         self.prev_frame = None
+
+        self.win_original = Window('Original', FrameCounter())
+        self.win_background = Window('Background Removed', FrameCounter())
+        self.win_points = Window('Points', FrameCounter())
+        self.win_spell = Window('Spell', FrameCounter())
 
         # Background subtraction properties
         self.background_subtractor = cv.createBackgroundSubtractorMOG2(history=100, varThreshold=50, detectShadows=False)
@@ -76,7 +121,7 @@ class SpellDetector:
             self.prev_frame = frame_gray
 
             # Display original video stream
-            cv.imshow('Video Stream', frame)
+            self.win_original.show(frame)
 
             # Press 'Q' to quit
             key = cv.waitKey(1)
@@ -99,7 +144,7 @@ class SpellDetector:
         frame_no_bg = cv.bitwise_and(frame_gray, frame_gray, mask=mask)
         _, frame_thresholded = cv.threshold(frame_gray, threshold_value, 255, cv.THRESH_BINARY)
 
-        cv.imshow('Background Removed (B/W)', frame_thresholded)
+        self.win_background.show(frame_thresholded)
 
         return frame_thresholded
 
@@ -117,7 +162,7 @@ class SpellDetector:
                 x, y = p.astype(np.int32).ravel()
                 cv.circle(vis, center=(x, y), radius=5, color=(255, 255, 255), thickness=-1)
 
-        cv.imshow('Points', vis)
+        self.win_points.show(vis)
 
         return points
 
@@ -172,7 +217,8 @@ class SpellDetector:
             self.grab_wand_pattern(vis)
         
         cv.putText(vis, f'spell: {self.spell}', (10,80), cv.FONT_HERSHEY_PLAIN, 4.0, (255,255,255), bottomLeftOrigin=False)
-        cv.imshow('Tracked Points', vis)
+        
+        self.win_spell.show(vis)
 
     def grab_wand_pattern(self, frame):
         """
